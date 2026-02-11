@@ -133,7 +133,7 @@ export default function App() {
     setContactLoading(true);
 
     try {
-      const res = await fetch('https://aurys-roses-production.up.railway.app/api/contact',  {
+      const res = await fetch('https://aurys-production-1728.up.railway.app/api/contact',  {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -145,8 +145,15 @@ export default function App() {
       });
 
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setContactError(data?.error || 'Failed to send message.');
+        // Try to get JSON error message, fallback to text
+        let errorMsg = '';
+        try {
+          const errJson = await res.json();
+          errorMsg = errJson.message || errJson.error || JSON.stringify(errJson);
+        } catch {
+          errorMsg = await res.text();
+        }
+        setContactError(`Server returned ${res.status}: ${errorMsg}`);
         setContactLoading(false);
         return;
       }

@@ -39,21 +39,66 @@ export function LoginSignup({ isOpen, onClose, onLoginSuccess }: LoginSignupProp
 
     setLoading(true);
 
-    try {
-      const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
-      const res = await fetch(`https://aurys-roses-production.up.railway.app${endpoint}`, {
+    const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
+    const base = 'https://aurys-production-1728.up.railway.app'; // Change this to your actual backend URL
+    const makeRequest = async (url: string) => {
+      return fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
+    };
 
-      if (!res.ok) {
-        const errorText = await res.text();
-        console.error('Server error:', errorText);
-        throw new Error(`Server returned ${res.status}`);
+    const toggleApiPrefix = (urlStr: string) => {
+      try {
+        const u = new URL(urlStr);
+        if (u.pathname.startsWith('/api/')) {
+          u.pathname = u.pathname.replace(/^\/api/, '');
+        } else {
+          u.pathname = '/api' + u.pathname;
+        }
+        return u.toString();
+      } catch {
+        return urlStr;
+      }
+    };
+
+    try {
+      const originalUrl = `${base}${endpoint}`;
+      console.log('Requesting:', originalUrl, 'with POST');
+
+      let res = await makeRequest(originalUrl);
+
+      // If server explicitly rejects method, try toggling the /api prefix once
+      if (res.status === 405) {
+        const altUrl = toggleApiPrefix(originalUrl);
+        console.warn('Received 405, retrying with alt URL:', altUrl);
+        res = await makeRequest(altUrl);
       }
 
-      const data = await res.json();
+      if (!res.ok) {
+        // Try to get JSON error message, fallback to text
+        let errorMsg = '';
+        try {
+          const errJson = await res.json().catch(() => null);
+          errorMsg = errJson ? (errJson.message || errJson.error || JSON.stringify(errJson)) : '';
+        } catch {
+          errorMsg = '';
+        }
+        if (!errorMsg) {
+          try {
+            errorMsg = await res.text();
+          } catch {
+            errorMsg = '';
+          }
+        }
+        console.error('Server error:', errorMsg);
+        setError(`Server returned ${res.status}${errorMsg ? `: ${errorMsg}` : ''}`);
+        setLoading(false);
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
 
       if (data.success) {
         setSuccess(data.message);
@@ -68,7 +113,7 @@ export function LoginSignup({ isOpen, onClose, onLoginSuccess }: LoginSignupProp
       } else {
         setError(data.message || 'An error occurred.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
       setError('An error occurred. Please try again.');
     } finally {
