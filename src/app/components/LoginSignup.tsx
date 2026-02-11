@@ -40,7 +40,7 @@ export function LoginSignup({ isOpen, onClose, onLoginSuccess }: LoginSignupProp
     setLoading(true);
 
     const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
-    const base = 'https://aurys-production-1728.up.railway.app'; // Change this to your actual backend URL
+    const base = 'https://aurys-roses-backend-production.up.railway.app'; // Change this to your actual backend URL
     const makeRequest = async (url: string) => {
       return fetch(url, {
         method: 'POST',

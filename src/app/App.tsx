@@ -133,7 +133,7 @@ export default function App() {
     setContactLoading(true);
 
     try {
-      const res = await fetch('https://aurys-production-1728.up.railway.app/api/contact',  {
+      const res = await fetch('https://aurys-roses-backend-production.up.railway.app/api/contact',  {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
